@@ -59,6 +59,9 @@ const (
 	// CapAudio declares the plugin's works are listened to (radio, podcasts,
 	// music): the desktop shows its library and history as audio.
 	CapAudio = "audio"
+	// CapTranscript declares the plugin serves official timed transcripts
+	// (transcript hook) for an episode or work.
+	CapTranscript = "transcript"
 	// CapComic declares the plugin serves image-page manga/comic chapters
 	// (comicChapter/saveComicProgress hooks or ComicReader).
 	CapComic = "comic"
@@ -761,6 +764,25 @@ type EpisodePage struct {
 	Limit      int           `json:"limit"`
 	TotalCount int           `json:"total_count"`
 	HasMore    bool          `json:"has_more"`
+}
+
+// TranscriptSegment is one timed passage of an official episode transcript.
+type TranscriptSegment struct {
+	StartMs int64  `json:"start_ms"`
+	EndMs   int64  `json:"end_ms,omitempty"`
+	Text    string `json:"text"`
+}
+
+// Transcript is a work's timed transcript plus its source attribution.
+type Transcript struct {
+	Segments          []TranscriptSegment `json:"segments"`
+	VendorDeclaration string              `json:"vendor,omitempty"`
+}
+
+// Transcriber is optionally implemented by runtimes whose manifest declares
+// CapTranscript and exports a transcript(episodeToken) hook.
+type Transcriber interface {
+	Transcript(ctx context.Context, episodeToken string) (Transcript, error)
 }
 
 type SubtitleTrack struct {

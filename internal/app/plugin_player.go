@@ -226,6 +226,11 @@ type pluginPlayer struct {
 	descOpen     bool
 	footScroll   ui.ScrollState
 
+	audioMainTab     int
+	audioMainTouched bool
+	audioSideTab     int
+	transcript       pluginTranscriptState
+
 	danmaku   []dmBullet
 	dm        dmField
 	dmLoaded  bool
@@ -596,6 +601,7 @@ func (pl *pluginPlayer) releasePlayer() {
 	pl.pl = players{}
 	pl.seeking = false
 	pl.knownDur = 0
+	pl.transcript.stop()
 	if pl.previewImg != nil {
 		pl.previewImg.clear()
 		pl.previewImg = nil
@@ -2679,6 +2685,9 @@ func (a *app) pluginPlayerView(c *ui.Context, p *pluginApp, pg *pluginPage) {
 		pl.drawerOpen = pl.drawerFull.start(a.theater, pluginIsWaterfall(p) || winW >= pluginPlayerDrawerDefaultMinW)
 		pl.drawerInit = true
 	}
+	if !a.fullScreen() && a.pluginPodcastPlayerView(c, p, pl, winW) {
+		return
+	}
 	pl.drawerFull.follow(a.theater, &pl.drawerOpen)
 
 	below := a.commentsBelow && pl.drawerOpen
@@ -3472,7 +3481,7 @@ func (a *app) pluginStage(c *ui.Context, p *pluginApp, pl *pluginPlayer, attachF
 			c.After(controlsHideAfter)
 		}
 
-		a.pluginControls(c, p, pl, pl.currentPos(), dur, bounds.W, alpha, wantControls)
+		a.pluginControls(c, p, pl, pl.currentPos(), dur, bounds.W, alpha, wantControls, false)
 		if !overBar { // the seek bar's preview picture comes up there
 			a.pluginSkipButton(c, p, pl, at, dur)
 		}
@@ -3744,7 +3753,7 @@ const (
 
 const pluginPlayerBarBase = 20 + 32 + 110 + 33 + 32 + 32 + 5*4 + 8
 
-func (a *app) pluginControls(c *ui.Context, p *pluginApp, pl *pluginPlayer, at, dur time.Duration, w, alpha float32, active bool) {
+func (a *app) pluginControls(c *ui.Context, p *pluginApp, pl *pluginPlayer, at, dur time.Duration, w, alpha float32, active bool, audioDock bool) {
 	if alpha <= 0.01 && !active {
 		return
 	}
@@ -3776,9 +3785,13 @@ func (a *app) pluginControls(c *ui.Context, p *pluginApp, pl *pluginPlayer, at, 
 		pluginPlayerBarClear:      73,
 		pluginPlayerBarRotate:     onOff(a.canShowRotateButton(), float32(rotationButtonSize+4), 0),
 	})
-	col := ui.Column(c.Key(prefix+"-controls")).Absolute().Left(0).Right(0).Bottom(0).
-		Opacity(alpha).Translate(0, (1-alpha)*8).
-		Gradient(ui.RGBA(0, 0, 0, 0), ui.RGBA(0, 0, 0, 0.65), 180)
+	col := ui.Column(c.Key(prefix + "-controls")).Absolute().Left(0).Right(0).Bottom(0)
+	if audioDock {
+		col.Background(ui.Hex("#0F172A")).Justify(ui.Center)
+	} else {
+		col.Opacity(alpha).Translate(0, (1-alpha)*8).
+			Gradient(ui.RGBA(0, 0, 0, 0), ui.RGBA(0, 0, 0, 0.65), 180)
+	}
 	if !active {
 		col.PassThrough()
 	}
@@ -3837,7 +3850,7 @@ func (a *app) pluginControls(c *ui.Context, p *pluginApp, pl *pluginPlayer, at, 
 
 			ui.Box(c).Grow(1)
 
-			if show[pluginPlayerBarClear] && toggleChip(c.Key(prefix+"-clear"), "清屏", a.clear).Clicked() {
+			if !audioDock && show[pluginPlayerBarClear] && toggleChip(c.Key(prefix+"-clear"), "清屏", a.clear).Clicked() {
 				a.setClear(!a.clear)
 			}
 			if show[pluginPlayerBarSubtitle] {
@@ -3856,29 +3869,33 @@ func (a *app) pluginControls(c *ui.Context, p *pluginApp, pl *pluginPlayer, at, 
 				a.dramaSkipMenu(c, show[pluginPlayerBarSkip], prefix+"-skip", &pl.skip, at, dur, pl.skipHint(dur))
 			}
 			a.pluginVolumeButton(c, p, pl)
-			a.fitButton(c, prefix+"-fit", fit)
+			if !audioDock {
+				a.fitButton(c, prefix+"-fit", fit)
+			}
 
-			if canDownload && show[pluginPlayerBarDownload] {
+			if !audioDock && canDownload && show[pluginPlayerBarDownload] {
 				a.pluginDownloadButton(c, p, pl)
 			}
 			if show[pluginPlayerBarExt] {
 				a.extPlayerButton(c, prefix+"-ext", func() { a.pluginHandoffFor(p) })
 			}
-			if show[pluginPlayerBarSplit] {
-				a.splitButton(c)
-			}
-			if !pl.isAudioStage() && show[pluginPlayerBarPip] && iconButton(c.Key(prefix+"-pip"), iconPip, 16, onOff(a.pipOn, vid.accent, white), onOff(a.pipOn, "关闭小窗", "小窗")).Clicked() {
-				a.setPip(!a.pipOn)
-			}
-			if iconButton(c.Key(prefix+"-theater"), onOff(a.theater && !a.fullScreen(), iconUnfill, iconFillWindow), 16, white, onOff(a.theater && !a.fullScreen(), "退出网页全屏", "网页全屏")).Clicked() {
-				a.toggleTheater()
-			}
-			full := a.videoFull()
-			if show[pluginPlayerBarRotate] {
-				a.rotateVideoButton(c)
-			}
-			if iconButton(c.Key(prefix+"-full"), onOff(full, iconShrink, iconExpand), 16, white, onOff(full, "退出全屏", "全屏")).Clicked() {
-				a.toggleFullScreen()
+			if !audioDock {
+				if show[pluginPlayerBarSplit] {
+					a.splitButton(c)
+				}
+				if !pl.isAudioStage() && show[pluginPlayerBarPip] && iconButton(c.Key(prefix+"-pip"), iconPip, 16, onOff(a.pipOn, vid.accent, white), onOff(a.pipOn, "关闭小窗", "小窗")).Clicked() {
+					a.setPip(!a.pipOn)
+				}
+				if iconButton(c.Key(prefix+"-theater"), onOff(a.theater && !a.fullScreen(), iconUnfill, iconFillWindow), 16, white, onOff(a.theater && !a.fullScreen(), "退出网页全屏", "网页全屏")).Clicked() {
+					a.toggleTheater()
+				}
+				if show[pluginPlayerBarRotate] {
+					a.rotateVideoButton(c)
+				}
+				full := a.videoFull()
+				if iconButton(c.Key(prefix+"-full"), onOff(full, iconShrink, iconExpand), 16, white, onOff(full, "退出全屏", "全屏")).Clicked() {
+					a.toggleFullScreen()
+				}
 			}
 			if hasDrawer && show[pluginPlayerBarDrawer] && chip(c.Key(prefix+"-drawer-toggle"), onOff(pl.drawerOpen, "收起栏", "展开栏"), pl.drawerOpen).Label(tl("切换侧栏")).Clicked() {
 				pl.drawerOpen = !pl.drawerOpen

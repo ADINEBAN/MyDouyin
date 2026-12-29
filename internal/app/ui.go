@@ -4427,7 +4427,7 @@ func (a *app) syncWindowSize(win sizedWindow, w, h, z float32) {
 		a.autoTheater = false
 	case a.autoTheater && (!small || !player):
 		a.theater, a.autoTheater = false, false
-	case !a.theater && player && small && !a.wasSmall && !minGrew: // shrunk just now
+	case !a.theater && player && !a.podcastTranscriptReading() && small && !a.wasSmall && !minGrew: // shrunk just now
 		a.theater, a.autoTheater = true, true
 	}
 	a.wasSmall = small

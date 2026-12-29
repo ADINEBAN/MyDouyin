@@ -1441,6 +1441,22 @@ func (s *scriptInstance) Comments(ctx context.Context, workID, cursor, rootComme
 	return cloneCommentsPage(out), nil
 }
 
+// Transcript implements Transcriber when the plugin exports a transcript hook.
+func (s *scriptInstance) Transcript(ctx context.Context, episodeToken string) (Transcript, error) {
+	if !s.compiled.hooks.transcript.ok {
+		return Transcript{}, ErrUnsupported
+	}
+	var out Transcript
+	err := s.callHook(ctx, s.compiled.hooks.transcript, func(*moejs.Runtime) ([]moejs.Value, error) {
+		return []moejs.Value{moejs.String(episodeToken)}, nil
+	}, &out)
+	if err != nil {
+		return Transcript{}, err
+	}
+	out.Segments = slices.Clone(out.Segments)
+	return out, nil
+}
+
 // PostComment implements CommentPoster when the plugin exports a postComment hook.
 func (s *scriptInstance) PostComment(ctx context.Context, in CommentPostInput) (CommentItem, error) {
 	if !s.compiled.hooks.postComment.ok {

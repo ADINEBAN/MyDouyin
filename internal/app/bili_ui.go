@@ -1827,6 +1827,9 @@ func biliCount(n int64) string {
 	if n < 0 {
 		n = 0
 	}
+	if uiVietnamese.Load() {
+		return countVietnamese(n)
+	}
 	if uiEnglish.Load() {
 		return countEnglish(n)
 	}

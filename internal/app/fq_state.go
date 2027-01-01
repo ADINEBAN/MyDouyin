@@ -423,6 +423,9 @@ func fqWordCountLabel(n int64) string {
 	if n <= 0 {
 		return ""
 	}
+	if uiVietnamese.Load() {
+		return countVietnamese(n) + " chữ"
+	}
 	if uiEnglish.Load() {
 		return countEnglish(n) + " chars"
 	}

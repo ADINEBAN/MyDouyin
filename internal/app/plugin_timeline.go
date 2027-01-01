@@ -261,10 +261,16 @@ func timelineTransAttribution(tr *plugin.PostTranslation) string {
 		langName = timelineTransLangName(tr.SourceLang)
 	}
 	if langName != "" {
+		if uiVietnamese.Load() {
+			return fmt.Sprintf("Dịch từ %s bởi %s", tl(langName), provider)
+		}
 		if uiEnglish.Load() {
 			return fmt.Sprintf("Translated from %s by %s", tl(langName), provider)
 		}
 		return fmt.Sprintf("由 %s 翻译自%s", provider, langName)
+	}
+	if uiVietnamese.Load() {
+		return fmt.Sprintf("Dịch bởi %s", provider)
 	}
 	if uiEnglish.Load() {
 		return fmt.Sprintf("Translated by %s", provider)
@@ -277,7 +283,7 @@ func timelineLooksForeignText(s string) bool {
 	if s == "" {
 		return false
 	}
-	if uiEnglish.Load() {
+	if uiLatin() {
 		foreign := 0
 		for _, r := range s {
 			if unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul, unicode.Cyrillic, unicode.Arabic) {
@@ -347,6 +353,9 @@ func pluginTimelineResolveTrans(p *pluginApp, cacheKey, origText string, inlineT
 			if showTrans && uiEnglish.Load() && strings.EqualFold(strings.TrimSpace(tr.SourceLang), "en") {
 				showTrans = false
 			}
+			if showTrans && uiVietnamese.Load() && strings.EqualFold(strings.TrimSpace(tr.SourceLang), "vi") {
+				showTrans = false
+			}
 		}
 	}
 	shown := origText
@@ -376,7 +385,7 @@ func (a *app) pluginTimelineFetchTranslation(p *pluginApp, cacheKey, targetID, t
 	if p.tl.transErr != nil {
 		delete(p.tl.transErr, cacheKey)
 	}
-	destLang := onOff(uiEnglish.Load(), "en", "zh")
+	destLang := onOff(uiVietnamese.Load(), "vi", onOff(uiEnglish.Load(), "en", "zh"))
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), pluginRequestTimeout)
 		res, err := tr.Translate(ctx, targetID, destLang)

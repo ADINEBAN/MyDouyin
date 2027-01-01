@@ -192,14 +192,15 @@ func pluginDisplayTitle(m plugin.Manifest) string {
 
 func pluginDisplayLabel(m plugin.Manifest) string {
 	lbl := pluginFirstNonEmpty(m.Label, m.Name, m.ID)
-	if uiEnglish.Load() && hasHan(lbl) {
-		if _, ok := enText[lbl]; !ok {
-			if name := strings.TrimSpace(m.Name); name != "" && !hasHan(name) {
-				return name
-			}
-			if id := strings.TrimSpace(m.ID); id != "" && !hasHan(id) {
-				return id
-			}
+	if uiLatin() && hasHan(lbl) {
+		if tr := tl(lbl); !hasHan(tr) {
+			return lbl
+		}
+		if name := strings.TrimSpace(m.Name); name != "" && !hasHan(name) {
+			return name
+		}
+		if id := strings.TrimSpace(m.ID); id != "" && !hasHan(id) {
+			return id
 		}
 	}
 	return lbl

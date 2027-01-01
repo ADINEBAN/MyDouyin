@@ -251,7 +251,7 @@ func hgSegmented(c *ui.Context, key, name string, labels []string, sel int, comp
 
 // hgSegmentText is what a choice of hgSegmented shows: compact in English, a shorter word.
 func hgSegmentText(label string, compact bool) string {
-	if compact && uiEnglish.Load() {
+	if compact && uiLatin() {
 		switch label {
 		case "换一部":
 			return "整剧"

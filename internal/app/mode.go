@@ -962,6 +962,7 @@ func (a *app) changeMainMode(next appMode, returning bool) {
 		return
 	}
 	a.closeAISubSession()
+	a.cancelVideoTranslations()
 	a.sheet, a.notes, a.dms = nil, nil, nil
 	a.cancelSuggestions()
 	a.ttWeb.layout = false

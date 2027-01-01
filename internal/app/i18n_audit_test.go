@@ -13,11 +13,14 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"douyin/internal/i18n"
 )
 
 // go test -run TestEnglishHasEveryString -i18n.missing=FILE writes the
 // strings enText lacks to FILE as Go map lines, to fill in.
 var i18nMissing = flag.String("i18n.missing", "", "write the strings enText lacks to this file")
+var i18nVIMissing = flag.String("i18n.vi_missing", "", "write runtime enText/shown strings lacking vi-VN entries to this file")
 
 // -i18n.pkgs=../bili,../dy adds packages whose strings reach the window
 // (zones, presets, errors in toasts) to what -i18n.missing lists.
@@ -247,6 +250,53 @@ func TestEnglishHasEveryString(t *testing.T) {
 		}
 		t.Errorf("%s: no English for %q", s.at, s.key)
 	}
+}
+
+// TestVietnameseHasEveryString verifies that every UI Chinese string in
+// internal/app (and every runtime enText key) resolves cleanly in Vietnamese
+// without leftover Han ideographs.
+func TestVietnameseHasEveryString(t *testing.T) {
+	var missing []shownString
+	seen := map[string]bool{}
+	checkKey := func(zh, at string) {
+		if !hasHan(zh) || seen[zh] {
+			return
+		}
+		seen[zh] = true
+		vi := i18n.TranslateSourceFor(i18n.LangVI, zh)
+		if hasHan(vi) && !isAllowedVIHan(vi) {
+			missing = append(missing, shownString{key: zh, at: at})
+		}
+	}
+	for _, s := range shownStrings(t) {
+		checkKey(s.key, s.at)
+	}
+	for zh := range enText {
+		checkKey(zh, "enText")
+	}
+	if *i18nVIMissing != "" {
+		var b strings.Builder
+		for _, s := range missing {
+			fmt.Fprintf(&b, "%s\t%s\t%s\n", strconv.Quote(s.key), strconv.Quote(enText[s.key]), s.at)
+		}
+		if err := os.WriteFile(*i18nVIMissing, []byte(b.String()), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, s := range missing {
+		if i == 20 {
+			t.Errorf("…and %d more", len(missing)-20)
+			break
+		}
+		t.Errorf("%s: no Vietnamese for %q (en=%q)", s.at, s.key, enText[s.key])
+	}
+}
+
+func isAllowedVIHan(s string) bool {
+	for _, tok := range []string{"简体中文", "繁體中文", "中文", "繁体", "简体", "霞鹜文楷", "苹方-简", "苹方", "微软雅黑", "思源黑体"} {
+		s = strings.ReplaceAll(s, tok, "")
+	}
+	return !hasHan(s)
 }
 
 // What the window shows goes through tl: text, labels, placeholders,

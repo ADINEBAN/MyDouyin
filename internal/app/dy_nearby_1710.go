@@ -52,7 +52,7 @@ type dyCityMenu struct {
 }
 
 func dyCityName(city dy.City) string {
-	if uiEnglish.Load() && city.EN != "" {
+	if uiLatin() && city.EN != "" {
 		return city.EN
 	}
 	return city.Name

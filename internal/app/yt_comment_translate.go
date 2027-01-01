@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"douyin/internal/translate"
 	"douyin/internal/yt"
 )
 
@@ -26,18 +27,25 @@ type ytCommentTrans struct {
 
 // ytCommentTarget is the language comments translate into: the window's.
 func (a *app) ytCommentTarget() string {
-	if uiLang() == langEnglish {
+	switch uiLang() {
+	case langVietnamese:
+		return "vi"
+	case langEnglish:
 		return "en"
 	}
 	return a.subtitleTranslateTarget()
 }
 
 // ytCommentNeedsTranslation is whether text is worth translating into
-// target: not already Chinese for Chinese, not plain ASCII for English.
+// target: not already Vietnamese for Vietnamese, not already Chinese for
+// Chinese, not plain ASCII for English.
 func ytCommentNeedsTranslation(text, target string) bool {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return false
+	}
+	if strings.HasPrefix(strings.ToLower(target), "vi") {
+		return translate.NeedsTranslation(text, target)
 	}
 	if strings.HasPrefix(target, "zh") {
 		return !yt.IsChinese(text)

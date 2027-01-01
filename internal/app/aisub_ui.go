@@ -39,6 +39,7 @@ var aiSubTranslateChoices = []struct {
 }
 
 var aiSubTargetChoices = []aiSubOption{
+	{label: "越南语 (vi)", value: "vi"},
 	{label: "简体中文", value: "zh-CN"},
 	{label: "繁體中文", value: "zh-TW"},
 	{label: "English", value: "en"},
@@ -327,7 +328,7 @@ func (a *app) aiSubRows(c *ui.Context, row func(string, string, func())) {
 				cur = ch.label
 			}
 		}
-		if trSelect(c.Key("aisub-tr-mode"), &cur, labels).Width(onOff[float32](uiEnglish.Load(), 230, 150)).Label(tl("字幕翻译方式")).Changed() {
+		if trSelect(c.Key("aisub-tr-mode"), &cur, labels).Width(onOff[float32](uiLatin(), 230, 150)).Label(tl("字幕翻译方式")).Changed() {
 			for _, ch := range aiSubTranslateChoices {
 				if ch.label == cur {
 					a.aiSub.cfg.TranslateMode = ch.mode

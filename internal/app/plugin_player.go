@@ -3735,10 +3735,10 @@ func (a *app) pluginControls(c *ui.Context, p *pluginApp, pl *pluginPlayer, at, 
 	winW, _ := a.roomSize(c)
 	fit := a.fitFor(c, pl.pl.vp, w, pluginPlayerBarBase, a.drawerPanel(&pl.drawerOpen, sideW(winW)))
 	show := fitBar(w-fit.width(), pluginPlayerBarBase, []float32{
-		pluginPlayerBarDrawer:     onOff(hasDrawer, onOff(uiEnglish.Load(), float32(112), 61), 0),
+		pluginPlayerBarDrawer:     onOff(hasDrawer, onOff(uiLatin(), float32(124), 61), 0),
 		pluginPlayerBarSkip:       onOff(canSkip, dramaSkipWidth(), 0),
 		pluginPlayerBarNav:        onOff(hasNav, float32(70), 0),
-		pluginPlayerBarDanmaku:    onOff(hasDM, onOff(uiEnglish.Load(), float32(84), 36), 0),
+		pluginPlayerBarDanmaku:    onOff(hasDM, onOff(uiLatin(), float32(96), 36), 0),
 		pluginPlayerBarLine:       onOff(hasLines, float32(96), 0),
 		pluginPlayerBarAudio:      onOff(hasAudio, float32(60), 0),
 		pluginPlayerBarSplit:      36,

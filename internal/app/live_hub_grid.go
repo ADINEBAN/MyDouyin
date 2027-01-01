@@ -1889,14 +1889,14 @@ func (a *app) liveTopBar(c *ui.Context, l *liveApp) {
 	// Reserve space for the brand, layouts, danmaku and mute before showing labels.
 	labelWidth := float32(925) + onOff(reset, float32(80), 0) + onOff(l.soloSlot >= 0, float32(90), 0)
 	iconWidth := float32(565) + onOff(reset, float32(30), 0) + onOff(l.soloSlot >= 0, float32(44), 0)
-	if uiEnglish.Load() {
-		labelWidth += 120
+	if uiLatin() {
+		labelWidth += onOff(uiVietnamese.Load(), float32(150), 120)
 		iconWidth += 25
 	}
 	room := w - right - brandBarLeft()
 	labels := room >= labelWidth
 	layoutPad := onOff(labels, float32(8), 4)
-	if uiEnglish.Load() && !labels {
+	if uiLatin() && !labels {
 		layoutPad = 2
 	}
 	ui.Row(c.Key("live-topbar")).Height(topBarHeight).Padding(0, right, 0, brandBarLeft()).Gap(onOff(labels, float32(8), 4)).Clip().
@@ -1967,7 +1967,7 @@ func (a *app) liveTopBar(c *ui.Context, l *liveApp) {
 				toggle = ui.ButtonBase(c.Key("live-dm-all")).Size(28, 28).Center().Radius(7).FocusRing(false).
 					Role(ui.RoleSwitch).Checked(l.danmakuOn).Label(tl("全部弹幕")).Tooltip(tl("全部弹幕"))
 				toggle.Background(onOff(l.danmakuOn, pal.accent, ui.Transparent)).Children(func() {
-					ui.Text(c, tl(onOff(uiEnglish.Load(), "DM", "弹"))).FontSize(12).FontWeight(boldWeight(600)).TextColor(onOff(l.danmakuOn, white, pal.text))
+					ui.Text(c, tl(onOff(uiLatin(), "DM", "弹"))).FontSize(12).FontWeight(boldWeight(600)).TextColor(onOff(l.danmakuOn, white, pal.text))
 				})
 			}
 			if toggle.Clicked() {
@@ -2853,8 +2853,7 @@ func (a *app) liveCellHeaderContent(c *ui.Context, l *liveApp, slotIdx int, pane
 
 	_, subbed := l.isChannelSubscribed(cell.platform, cell.roomID)
 	show := a.liveCellHeadFit(c, l, cell, w, subbed)
-	rawText(c, cell.displayTitle()).FontSize(11).FontWeight(500).TextColor(titleCol).
-		SingleLine().Grow(1).Shrink(1).MinWidth(32)
+	a.liveTitleDisplayAndControl(c, paneKey, string(cell.platform)+":"+cell.roomID, cell.displayTitle(), titleCol, iconCol)
 	if show[liveHeadWebsite] {
 		if liveHeadButton(c, paneKey+"-website", iconLink, iconCol, "在浏览器中观看").Tooltip(tl("在浏览器中观看")).Clicked() {
 			a.liveOpenBrowser(cell)
@@ -2965,7 +2964,7 @@ func (a *app) liveCellBarFit(c *ui.Context, l *liveApp, cell *liveCell, w float3
 	const icon = 31 + liveBarGap
 	base := float32(16 + 27) // the padding and 互动's icon
 	if live {
-		base += icon + chipW(onOff(uiEnglish.Load() && w < 300, "DM", "弹")) + 33 + liveBarGap + icon
+		base += icon + chipW(onOff(uiLatin() && w < 300, "DM", "弹")) + 33 + liveBarGap + icon
 	}
 	base += liveBarGap // the empty middle's
 	var need [liveBarItems]float32
@@ -3015,7 +3014,7 @@ func (a *app) liveCellBar(c *ui.Context, l *liveApp, cell *liveCell, paneKey str
 				a.liveTogglePlayForCell(cell)
 			}
 			dmOn := l.showsDanmaku(cell)
-			if chip(c.Key(paneKey+"-dm-tog"), onOff(uiEnglish.Load() && w < 300, "DM", "弹"), dmOn).Label(tl(onOff(dmOn, "关闭本窗弹幕", "开启本窗弹幕"))).
+			if chip(c.Key(paneKey+"-dm-tog"), onOff(uiLatin() && w < 300, "DM", "弹"), dmOn).Label(tl(onOff(dmOn, "关闭本窗弹幕", "开启本窗弹幕"))).
 				Tooltip(tl(onOff(dmOn, "关闭本窗弹幕 (B)", "开启本窗弹幕 (B)"))).Clicked() {
 				a.liveToggleDanmakuForCell(cell)
 			}

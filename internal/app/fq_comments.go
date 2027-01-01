@@ -279,6 +279,9 @@ func fqFormatCompactCount(n int64) string {
 	if n <= 0 {
 		return "0"
 	}
+	if uiVietnamese.Load() {
+		return countVietnamese(n)
+	}
 	if uiEnglish.Load() {
 		return countEnglish(n)
 	}

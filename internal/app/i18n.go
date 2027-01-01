@@ -1,7 +1,6 @@
 package app
 
 import (
-	"cmp"
 	"regexp"
 	"slices"
 	"strconv"
@@ -18,36 +17,71 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"douyin/internal/hant"
+	"douyin/internal/i18n"
 )
 
-// The window speaks Chinese, in Simplified or Traditional characters (#1866),
-// or English, as 界面语言 / Language says (#228). The code keeps its Chinese: settings, choices and the
-// values compared stay as they are, and only what the window shows goes
+// The window speaks Vietnamese (vi-VN, default on fresh install), English
+// (en-US), Simplified Chinese (zh-CN), or Traditional Chinese (zh-Hant, #1866).
+// Source code keeps its canonical Chinese keys so settings, choices, and
+// comparisons stay identical in every language, while visible text passes
 // through tl on its way to the screen.
 
 const (
-	langChinese     = "zh-Hans"
-	langTraditional = "zh-Hant"
-	langEnglish     = "en"
+	langVietnamese  = i18n.LangVI
+	langChinese     = i18n.LangZH
+	langTraditional = i18n.LangZHTW
+	langEnglish     = i18n.LangEN
 )
 
-// uiEnglish is whether the window shows English, and uiTraditional
-// Traditional Chinese; neither for Simplified.
+// Active UI language flags. Simplified Chinese is active when all three are false.
 var (
+	uiVietnamese  atomic.Bool
 	uiEnglish     atomic.Bool
 	uiTraditional atomic.Bool
 	uiLangMu      sync.Mutex
 )
 
-func init() { syncMygoLocale(langChinese) }
+func init() { syncMygoLocale("zh-Hans") }
 
-// setUILang switches the window's language: "en" for English, "zh-Hant" for
-// Traditional Chinese, anything else for Simplified. The next frame shows it.
+// uiLatin reports whether the active UI uses a Latin script (Vietnamese or
+// English), where buttons, sidebars, and headers need extra horizontal room.
+func uiLatin() bool { return uiVietnamese.Load() || uiEnglish.Load() }
+
+// setUILang switches the window's language immediately without restarting or
+// dropping playback, login, or watch history:
+//   - "vi-VN" / "vi": Vietnamese
+//   - "en-US" / "en": English
+//   - "zh-Hant" / "zh-TW": Traditional Chinese
+//   - "zh-CN" / "zh-Hans" / "zh" / "": Simplified Chinese
 func setUILang(lang string) {
 	uiLangMu.Lock()
-	uiEnglish.Store(lang == langEnglish)
-	uiTraditional.Store(lang == langTraditional)
-	syncMygoLocale(cmp.Or(uiLang(), langChinese))
+	norm := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(lang, "_", "-")))
+	switch norm {
+	case "vi", "vi-vn":
+		uiVietnamese.Store(true)
+		uiEnglish.Store(false)
+		uiTraditional.Store(false)
+		i18n.SetLanguage(i18n.LangVI)
+		syncMygoLocale("vi", "en")
+	case "en", "en-us", "en-gb":
+		uiVietnamese.Store(false)
+		uiEnglish.Store(true)
+		uiTraditional.Store(false)
+		i18n.SetLanguage(i18n.LangEN)
+		syncMygoLocale("en")
+	case "zh-hant", "zh-tw", "zh-hk", "zh-mo":
+		uiVietnamese.Store(false)
+		uiEnglish.Store(false)
+		uiTraditional.Store(true)
+		i18n.SetLanguage(i18n.LangZHTW)
+		syncMygoLocale("zh-Hant")
+	default:
+		uiVietnamese.Store(false)
+		uiEnglish.Store(false)
+		uiTraditional.Store(false)
+		i18n.SetLanguage(i18n.LangZH)
+		syncMygoLocale("zh-Hans")
+	}
 	uiLangMu.Unlock()
 }
 
@@ -55,45 +89,55 @@ func setUILang(lang string) {
 // native dialog buttons on the same language as MyDouyin (#501). SetLanguages
 // enforces the chosen language on any OS locale without writing a separate
 // locale file under PathUserData or mutating macOS user defaults in tests.
-func syncMygoLocale(tag string) {
-	if langs := mygo.App.Languages(); len(langs) == 1 && langs[0] == tag {
+func syncMygoLocale(tags ...string) {
+	if slices.Equal(mygo.App.Languages(), tags) {
 		return
 	}
-	mygo.App.SetLanguages(tag)
+	mygo.App.SetLanguages(tags...)
 }
 
-// uiLang is the language for settings.json: "en", "zh-Hant", or "" for
-// Simplified Chinese.
+// uiLang is the active canonical language tag persisted in settings.json:
+// "vi-VN", "en-US", "zh-Hant", or "zh-CN".
 func uiLang() string {
 	switch {
 	case uiEnglish.Load():
 		return langEnglish
+	case uiVietnamese.Load():
+		return langVietnamese
 	case uiTraditional.Load():
 		return langTraditional
 	}
-	return ""
+	return langChinese
 }
 
-// tl is s as the window shows it: s itself in Chinese, in the characters
-// chosen, and in English its
-// line of enText, or, for s made of a template of enText and the values
-// filled into it ("已关注 " + name, fmt.Sprintf("共 %d 集", n)), the
-// template's English with each value translated in turn. What enText
-// does not know stays as it is: a title, a name, a comment.
+// tl returns s localized for the active window language. Source strings stay
+// canonical Chinese in code; Vietnamese and English translate via the embedded
+// internal/i18n JSON catalogs with template matching and fallback, Traditional
+// Chinese converts via internal/hant, and unknown user content (titles, names,
+// comments) stays untouched.
 func tl(s string) string {
-	if !uiEnglish.Load() {
+	switch {
+	case uiEnglish.Load():
+		if !cjk(s) {
+			return s
+		}
+		return english(s)
+	case uiVietnamese.Load():
+		if !cjk(s) {
+			return s
+		}
+		return vietnamese(s)
+	case uiTraditional.Load():
 		if trMissed != nil && hasHan(s) {
 			english(s)
 		}
-		if uiTraditional.Load() {
-			return hant.Convert(s)
+		return hant.Convert(s)
+	default:
+		if trMissed != nil && hasHan(s) {
+			english(s)
 		}
 		return s
 	}
-	if !cjk(s) {
-		return s
-	}
-	return english(s)
 }
 
 // trMissed, set by the tests' audit (DY_I18N_MISSED), hears each string tl
@@ -103,7 +147,11 @@ var trMissed func(zh, en string)
 func english(s string) string {
 	en, ok := enText[s]
 	if !ok {
-		en = trMatch(s, 0)
+		if v := i18n.TranslateSourceFor(i18n.LangEN, s); !hasHan(v) {
+			en = v
+		} else {
+			en = trMatch(s, 0)
+		}
 	}
 	if trMissed != nil && hasHan(en) {
 		trMissed(s, en)
@@ -111,71 +159,86 @@ func english(s string) string {
 	return en
 }
 
-// langSegmented is the bilingual Language segmented control in 设置 → 外观与窗口:
-// each language keeps its own native name so anyone can always switch back.
-func langSegmented(c *ui.Context) {
-	langs := []struct{ value, name string }{{"", "简体中文"}, {langTraditional, "繁體中文"}, {langEnglish, "English"}}
-	ui.Row(c.Key("uiLang")).Padding(3).Gap(2).Radius(9).AlignItems(ui.Center).
-		Background(onOff(pal.dark, ui.RGBA(0, 0, 0, 0.28), ui.RGBA(17, 20, 30, 0.06))).
-		Border(1, pal.hairline).Label("Language / 界面语言").Children(func() {
-		for _, lang := range langs {
-			opt, on := lang.name, lang.value == uiLang()
-			b := ui.ButtonBase(c.Key("uiLang:" + opt)).Height(26).PaddingX(10).Radius(6).Center().FocusRing(false).
-				AccessSelected(on).Label(opt)
-			switch {
-			case on:
-				b.Background(onOff(pal.dark, ui.Hex("#2c2e38"), ui.Hex("#ffffff")))
-			case b.Hovered() || b.FocusVisible():
-				b.Background(pal.hover)
-			}
-			b.Children(func() {
-				ui.Text(c, opt).FontSize(12).FontWeight(boldWeight(onOff(on, 600, 500))).
-					TextColor(onOff(on, pal.strong, pal.muted)).SingleLine()
-			})
-			if b.Clicked() && !on {
-				setUILang(lang.value)
+func vietnamese(s string) string {
+	vi := i18n.TranslateSourceFor(i18n.LangVI, s)
+	if !hasHan(vi) {
+		return vi
+	}
+	// Fallback to English runtime table if a dynamically registered string is
+	// not yet present in the embedded JSON catalog.
+	if en, ok := enText[s]; ok && en != "" {
+		return en
+	}
+	return vi
+}
+
+// langDropdown renders the Application Language dropdown in Settings ->
+// Appearance. Each language keeps its native display name so users can always
+// switch back regardless of the active language.
+func (a *app) langDropdown(c *ui.Context) {
+	opts := i18n.SupportedLanguages
+	names := make([]string, len(opts))
+	selected := opts[0].NativeName
+	cur := uiLang()
+	for i, opt := range opts {
+		names[i] = opt.NativeName
+		if opt.Code == cur {
+			selected = opt.NativeName
+		}
+	}
+	if styledSelect(c.Key("uiLang"), &selected, names).Width(176).Label(tl("应用语言选择")).Changed() {
+		for _, opt := range opts {
+			if opt.NativeName == selected && opt.Code != cur {
+				setUILang(opt.Code)
+				a.syncAllWindowTitles()
+				a.refreshTrayMenu()
+				a.saveSettings()
+				break
 			}
 		}
-	})
+	}
+}
+
+// syncAllWindowTitles updates native OS window titles immediately when the UI
+// language changes.
+func (a *app) syncAllWindowTitles() {
+	if a == nil {
+		return
+	}
+	if a.win != nil {
+		a.win.SetTitle(a.osWindowTitle(tl(a.windowTitle())))
+	}
+	a.syncSplitWindowTitle()
+	if a.bili != nil {
+		for _, bw := range a.bili.windows {
+			if bw != nil && bw.win != nil && !bw.closed {
+				bw.win.SetTitle(a.osWindowTitle(tl(bw.title())))
+			}
+		}
+	}
 }
 
 // countEnglish is a count as English says it: 999, 12.3K, 4.5M, 1.2B.
 func countEnglish(n int64) string {
-	for _, u := range []struct {
-		at  float64
-		suf string
-	}{{1e9, "B"}, {1e6, "M"}, {1e3, "K"}} {
-		if f := float64(n); f >= u.at {
-			return strings.TrimSuffix(strconv.FormatFloat(f/u.at, 'f', 1, 64), ".0") + u.suf
-		}
-	}
-	return strconv.FormatInt(n, 10)
+	return i18n.FormatCountFor(i18n.LangEN, n)
+}
+
+// countVietnamese is a count as Vietnamese says it: 999, 10 N, 100 N, 1 Tr, 100 Tr, 1,2 Tỷ.
+func countVietnamese(n int64) string {
+	return i18n.FormatCountFor(i18n.LangVI, n)
 }
 
 // agoEnglish is ago in English: 5 min ago, 3 h ago, 2 days ago, then Jan 2,
 // with the year if not this one.
-func agoEnglish(t, now time.Time, d time.Duration) string {
-	switch {
-	case d < time.Hour:
-		return strconv.Itoa(max(1, int(d.Minutes()))) + " min ago"
-	case d < 24*time.Hour:
-		return strconv.Itoa(int(d.Hours())) + " h ago"
-	case d < 48*time.Hour:
-		return "1 day ago"
-	case d < 7*24*time.Hour:
-		return strconv.Itoa(int(d.Hours()/24)) + " days ago"
-	case t.Year() == now.Year():
-		return t.Format("Jan 2")
-	default:
-		return t.Format("Jan 2, 2006")
-	}
+func agoEnglish(t, now time.Time, _ time.Duration) string {
+	return i18n.FormatRelativeTimeFor(i18n.LangEN, t, now)
 }
 
 // trSelect is ui.Select showing its options through tl. *selected and
 // options stay the code's own, so what it compares and saves is the same
-// in either language.
+// in every language.
 func trSelect(c *ui.Context, selected *string, options []string) ui.Element {
-	if uiLang() == "" {
+	if uiLang() == langChinese {
 		return styledSelect(c, selected, options)
 	}
 	shown := make([]string, len(options))
@@ -358,7 +421,7 @@ var (
 )
 
 // verbRE finds the fmt verbs of a template: %% stays a percent sign.
-var verbRE = regexp.MustCompile(`%(?:%|(\[\d+\])?[-+# 0]*\d*(?:\.\d+)?[a-zA-Z])`)
+var verbRE = regexp.MustCompile(`%(?:%|(?:\[\d+\])?[-+#0]*\d*(?:\.\d+)?[vTtbcdoOqxXUeEfFgGspw])`)
 
 func compileTemplates() {
 	pieces = map[rune][]piece{}

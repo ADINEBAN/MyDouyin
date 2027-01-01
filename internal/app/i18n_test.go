@@ -34,11 +34,15 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// chooseLang picks name in 设置 → 外观与窗口's Language segmented control.
+// chooseLang picks name in 设置 → 外观与窗口's Application Language dropdown.
 func chooseLang(t *testing.T, tt *ui.Tester, name string) {
 	t.Helper()
 	if err := tt.Click(tl("外观与窗口")); err != nil {
 		t.Fatalf("外观与窗口: %v; %q", err, tt.Texts())
+	}
+	tt.Frame()
+	if err := tt.Click(tl("应用语言选择")); err != nil {
+		t.Fatalf("应用语言选择: %v; %q", err, tt.Texts())
 	}
 	tt.Frame()
 	if err := tt.Click(name); err != nil {
@@ -55,9 +59,12 @@ func TestEnglishLanguageSetting(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "settings.json")
 	a := withRoots(&app{pages: []*page{stub("推荐", 1)}})
 	a.loadSettings(file)
+	if uiLang() != langVietnamese {
+		t.Fatalf("fresh install should default to Vietnamese, got %q", uiLang())
+	}
 	tt := newTester(a)
 	tt.Frame()
-	if err := tt.Click("设置"); err != nil {
+	if err := tt.Click(tl("设置")); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -102,7 +109,7 @@ func TestEnglishLanguageSetting(t *testing.T) {
 
 	flushTestSettings(t, a)
 	b, err := os.ReadFile(file)
-	if err != nil || !strings.Contains(string(b), `"lang": "en"`) {
+	if err != nil || !strings.Contains(string(b), `"lang": "en-US"`) {
 		t.Fatalf("English not saved: %s %v", b, err)
 	}
 	setUILang("")
@@ -123,8 +130,8 @@ func TestEnglishLanguageSetting(t *testing.T) {
 		t.Fatalf("Chinese did not come back: %q", tt2.Texts())
 	}
 	flushTestSettings(t, next)
-	if b, _ := os.ReadFile(file); strings.Contains(string(b), `"lang"`) {
-		t.Fatalf("Chinese still saved as another language: %s", b)
+	if b, _ := os.ReadFile(file); !strings.Contains(string(b), `"lang": "zh-CN"`) {
+		t.Fatalf("Chinese not saved explicitly: %s", b)
 	}
 }
 
@@ -137,7 +144,7 @@ func TestTraditionalLanguageSetting1866(t *testing.T) {
 	a.loadSettings(file)
 	tt := newTester(a)
 	tt.Frame()
-	if err := tt.Click("设置"); err != nil {
+	if err := tt.Click(tl("设置")); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

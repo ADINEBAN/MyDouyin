@@ -2845,10 +2845,10 @@ func (a *app) hgStageTopOverlay(c *ui.Context, h *hgApp, hp *hgPlayer, alpha flo
 	// Reserve room for the season pill and its gap before choosing a single-row layout.
 	singleRow := available
 	if season != "" {
-		singleRow -= onOff(uiEnglish.Load(), float32(140), 100)
+		singleRow -= onOff(uiLatin(), float32(148), 100)
 	}
-	compact := hp.feed && row.Bounds().W > 0 && singleRow < onOff(uiEnglish.Load(), float32(940), 760)
-	stacked := season != "" && compact && singleRow < onOff(uiEnglish.Load(), float32(720), 620)
+	compact := hp.feed && row.Bounds().W > 0 && singleRow < onOff(uiLatin(), float32(960), 760)
+	stacked := season != "" && compact && singleRow < onOff(uiLatin(), float32(740), 620)
 	if compact && !stacked {
 		episodeW, _ := c.MeasureText(0, ui.Span{Text: tl(hp.feedEpisodeText()), Size: 12, Weight: boldWeight(600)})
 		stacked = episodeW+18+5+hgFeedBarW(c) > available
@@ -2902,7 +2902,7 @@ func (a *app) hgStageTopOverlay(c *ui.Context, h *hgApp, hp *hgPlayer, alpha flo
 		}
 		if hp.series.ID != "" {
 			favLabel := onOff(fav, "已追剧", "追剧")
-			iconOnly := compact && available < onOff(uiEnglish.Load(), float32(580), 480)
+			iconOnly := compact && available < onOff(uiLatin(), float32(600), 480)
 			fb := ui.ButtonBase(c.Key("hg-stage-fav")).Height(28).PaddingX(onOff(iconOnly, float32(6), 10)).Gap(5).Radius(14).
 				AlignItems(ui.Center).FocusRing(false).Label(tl(favLabel))
 			if fb.Hovered() {

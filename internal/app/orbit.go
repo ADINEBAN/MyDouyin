@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"douyin/internal/dy"
 	"github.com/egoist/mygo/ui"
@@ -1344,7 +1345,7 @@ func (a *app) dockFrame(c *ui.Context, key string, winH float32, rows, divs int)
 	}
 	progress := min(max(dock.AnimateTo("expand", onOff(dock.Hovered(), float32(1), 0), ui.Snappy), 0), 1)
 	look.labelAlpha = min(max((progress-0.2)/0.8, 0), 1)
-	open := onOff(uiEnglish.Load(), dockExpandedW+36, dockExpandedW) // room for New releases, Watch history
+	open := onOff(uiVietnamese.Load(), dockExpandedW+52, onOff(uiEnglish.Load(), dockExpandedW+36, dockExpandedW)) // room for Đang theo dõi, Lịch sử xem, Watch history
 	return dock.Width(dockCollapsedW + (open-dockCollapsedW)*progress), look
 }
 
@@ -1494,7 +1495,7 @@ func backToTopButton(c *ui.Context, key string, place func(b ui.Element)) bool {
 // dockRow draws one entry of a mode's left dock and reports whether it was
 // clicked. A dot, when named, marks something new behind the entry.
 func dockRow(c *ui.Context, key string, icon *ui.SVG, label string, on bool, activeText ui.Color, look dockLook, dot string) bool {
-	b := ui.ButtonBase(c.Key(key)).Radius(14).AlignItems(ui.Center).FocusRing(false).Label(tl(label))
+	b := ui.ButtonBase(c.Key(key)).Radius(14).AlignItems(ui.Center).FocusRing(false).Label(tl(label)).Tooltip(tl(label))
 	if look.stacked {
 		b.Column().Height(dockStackedH).Gap(3).Justify(ui.Center)
 	} else {
@@ -1522,13 +1523,14 @@ func dockRow(c *ui.Context, key string, icon *ui.SVG, label string, on bool, act
 				Background(pal.accent).Label(tl(dot))
 		}
 		switch {
-		case look.stacked && uiEnglish.Load(): // two short lines under the icon, the dock no wider
+		case look.stacked && uiLatin(): // two short lines under the icon, the dock no wider
 			size := float32(9.5)
-			for _, w := range strings.Fields(tl(label)) { // a long word smaller, not broken: Downloads
-				size = min(size, onOff(len(w) > 10, float32(7.5), onOff(len(w) > 8, float32(8.5), size)))
+			for _, w := range strings.Fields(tl(label)) { // count runes (not UTF-8 bytes) so Vietnamese accents don't over-shrink
+				n := utf8.RuneCountInString(w)
+				size = min(size, onOff(n > 10, float32(7.5), onOff(n > 8, float32(8.5), size)))
 			}
-			ui.Text(c, tl(label)).FontSize(size).LineHeight(1.05).FontWeight(boldWeight(onOff(on, 600, 500))).TextColor(color).
-				MaxLines(2).TextAlign(ui.Center).MaxWidth(dockCollapsedW - 12)
+			ui.Text(c, tl(label)).FontSize(size).LineHeight(1.08).FontWeight(boldWeight(onOff(on, 600, 500))).TextColor(color).
+				MaxLines(2).TextAlign(ui.Center).MaxWidth(dockCollapsedW - 10)
 		case look.stacked:
 			ui.Text(c, tl(label)).FontSize(11).FontWeight(boldWeight(onOff(on, 600, 500))).TextColor(color).SingleLine()
 		case look.labelAlpha > 0.01:

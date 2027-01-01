@@ -143,7 +143,14 @@ func formatMarketRefreshError(err error) string {
 }
 
 func marketItemLabel(it plugin.MarketItem) string {
-	if uiEnglish.Load() {
+	if uiLatin() {
+		if uiVietnamese.Load() {
+			if raw := pluginFirstNonEmpty(it.Label, it.Name, it.ID); raw != "" {
+				if tr := tl(raw); !hasHan(tr) {
+					return tr
+				}
+			}
+		}
 		if s := strings.TrimSpace(it.LabelEn); s != "" {
 			return s
 		}
@@ -156,14 +163,21 @@ func marketItemLabel(it plugin.MarketItem) string {
 }
 
 func marketItemDesc(it plugin.MarketItem) string {
-	if uiEnglish.Load() {
+	if uiLatin() {
+		if uiVietnamese.Load() {
+			if s := strings.TrimSpace(it.Description); s != "" {
+				if tr := tl(s); !hasHan(tr) {
+					return tr
+				}
+			}
+		}
 		if s := strings.TrimSpace(it.DescriptionEn); s != "" {
 			return s
 		}
 		if !hasHan(it.Description) && strings.TrimSpace(it.Description) != "" {
 			return it.Description
 		}
-		return "One-click moejs streaming platform plugin"
+		return tl("基于 moejs 运行时的流媒体平台扩展插件")
 	}
 	if s := strings.TrimSpace(it.Description); s != "" {
 		return s
@@ -172,7 +186,19 @@ func marketItemDesc(it plugin.MarketItem) string {
 }
 
 func marketItemTags(it plugin.MarketItem) []string {
-	if uiEnglish.Load() {
+	if uiLatin() {
+		if uiVietnamese.Load() && len(it.Tags) > 0 {
+			var out []string
+			for _, t := range it.Tags {
+				tr := tl(t)
+				if !hasHan(tr) {
+					out = append(out, tr)
+				}
+			}
+			if len(out) > 0 {
+				return out
+			}
+		}
 		if len(it.TagsEn) > 0 {
 			return it.TagsEn
 		}

@@ -21,6 +21,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"douyin/internal/dy"
+	"douyin/internal/i18n"
 	"douyin/internal/media"
 )
 
@@ -69,6 +70,20 @@ var appFont = func() string {
 		return "system-ui"
 	}
 	return "MiSans, HarmonyOS Sans SC, PingFang SC, Noto Sans SC, Source Han Sans SC, " + systemUIFont
+}()
+
+// viDefaultFont prioritizes system fonts with full Vietnamese Unicode diacritic
+// coverage (Segoe UI on Windows, system-ui on macOS, Noto Sans on Linux) ahead
+// of CJK fallback fonts so stacked Vietnamese accents never clip or mismatch.
+var viDefaultFont = func() string {
+	switch runtime.GOOS {
+	case "darwin":
+		return "system-ui"
+	case "windows":
+		return "Segoe UI, system-ui, Inter, Noto Sans, Microsoft YaHei UI"
+	default:
+		return "system-ui, Noto Sans, Inter, Noto Sans CJK SC, Noto Sans SC"
+	}
 }()
 
 // uiBoldMax is 界面粗体字重: the heaviest the window's text gets, 0 for as
@@ -366,6 +381,9 @@ func (a *app) resolveCurrentUIFont() uiFontResolution {
 }
 
 func (a *app) effectiveUIFont() string {
+	if strings.TrimSpace(a.uiFont) == "" && uiVietnamese.Load() {
+		return viDefaultFont
+	}
 	return a.resolveCurrentUIFont().stack
 }
 
@@ -1771,11 +1789,14 @@ func (a *app) profileHeader(c *ui.Context, u dy.User, isSelf bool) {
 			}
 			if u.Signature != "" {
 				sig, mentions := signatureLine(u)
-				if a.isTikTok() {
+				if bioTr, replace := a.profileBioReplacement(u, sig); replace {
+					rawText(c.Key("bio-trans-only:"+u.ID), bioTr).FontSize(12.5).TextColor(pal.strong).MaxLines(3).Selectable()
+				} else if a.isTikTok() {
 					ui.Text(c, tl(sig)).FontSize(12.5).TextColor(pal.meta()).MaxLines(2)
 				} else {
 					a.descText(c, a.cur(), nil, sig, 12.5, pal.meta(), pal.strong, nil, mentions...)
 				}
+				a.profileBioTranslateBlock(c, u, sig)
 			}
 		})
 	})
@@ -3167,8 +3188,9 @@ func (a *app) caption(c *ui.Context, p *page, s *slot, stageH, alpha float32, ac
 	}
 	if a.briefCaption(s, alpha, active) {
 		a.ttEnsureAutoDesc(s)
+		a.aiEnsureAutoDesc(s)
 		desc := s.v.Desc
-		if a.isTikTok() && s.descShowTrans && s.descTrans != "" {
+		if (a.isTikTok() || a.contentTransEnabled()) && s.descShowTrans && s.descTrans != "" {
 			desc = s.descTrans
 		}
 		line, _, _ := strings.Cut(strings.TrimSpace(desc), "\n")
@@ -3259,12 +3281,13 @@ func (a *app) caption(c *ui.Context, p *page, s *slot, stageH, alpha float32, ac
 			}
 		})
 		a.ttEnsureAutoDesc(s)
-		bilingualCaption := a.isTikTok() && a.ttAutoTranslate && !compact
+		a.aiEnsureAutoDesc(s)
+		bilingualCaption := (a.isTikTok() && !a.contentTransEnabled() && a.ttAutoTranslate && !compact) || (a.contentTransEnabled() && a.contentTransBilingual() && !compact)
 		descText := s.v.Desc
-		if a.isTikTok() && !bilingualCaption && s.descShowTrans && s.descTrans != "" {
+		if !bilingualCaption && s.descShowTrans && s.descTrans != "" {
 			descText = s.descTrans
 		}
-		translate := a.ttCaptionCanTranslate(s)
+		translate := a.captionCanTranslate(s)
 		if translate {
 			stageH -= 24
 		}
@@ -3276,24 +3299,40 @@ func (a *app) caption(c *ui.Context, p *page, s *slot, stageH, alpha float32, ac
 		}
 		a.captionDesc(c, p, s, descText, a.isTikTok(), stageH, &hovered)
 		if bilingualCaption {
-			a.ttCaptionTranslationBlock(c, s, &hovered)
+			a.contentCaptionTranslationBlock(c, s, &hovered)
 		}
 		if translate {
-			label := a.ttDescTranslateLabel(s, compact)
-			tb := ui.ButtonBase(c.Key("translate-desc")).AlignSelf(ui.Start).FocusRing(false).Label(tl(label)).Disabled(s.descTranslating)
-			if tb.Hovered() {
-				hovered = true
-			}
-			tb.Children(func() {
-				t := ui.Text(c, tl(label)).FontSize(12.5).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, 0.78)).
-					TextShadow(0, 1, 2, ui.RGBA(0, 0, 0, 0.4))
+			label := a.descTranslateLabel(s, compact)
+			ui.Row(c.Key("translate-desc-row")).Gap(10).AlignItems(ui.Center).Children(func() {
+				tb := ui.ButtonBase(c.Key("translate-desc")).FocusRing(false).Label(tl(label)).Disabled(s.descTranslating)
 				if tb.Hovered() {
-					t.Underline()
+					hovered = true
+				}
+				tb.Children(func() {
+					t := ui.Text(c, tl(label)).FontSize(12.5).FontWeight(500).TextColor(ui.RGBA(255, 255, 255, 0.78)).
+						TextShadow(0, 1, 2, ui.RGBA(0, 0, 0, 0.4))
+					if tb.Hovered() {
+						t.Underline()
+					}
+				})
+				if tb.Clicked() {
+					a.toggleDescTranslation(s)
+				}
+				if s.descShowTrans && ttDiffersFromOriginal(s.v.Desc, s.descTrans) {
+					cp := ui.ButtonBase(c.Key("translate-desc-copy")).Row().Gap(3).AlignItems(ui.Center).FocusRing(false).Label(tl("复制译文"))
+					if cp.Hovered() {
+						hovered = true
+					}
+					cp.Children(func() {
+						col := ui.RGBA(255, 255, 255, onOff[float32](cp.Hovered(), 0.96, 0.72))
+						ui.Icon(c, iconCopy).Size(12, 12).TextColor(col)
+						ui.Text(c, tl("复制译文")).FontSize(12).FontWeight(500).TextColor(col).TextShadow(0, 1, 2, ui.RGBA(0, 0, 0, 0.4))
+					})
+					if cp.Clicked() {
+						a.copyTranslationText(s.descTrans)
+					}
 				}
 			})
-			if tb.Clicked() {
-				a.toggleDescTranslation(s)
-			}
 		}
 		if !compact && s.v.Mix.ID != "" {
 			m := s.v.Mix
@@ -6274,7 +6313,9 @@ func (a *app) sheetTabsRow(c *ui.Context, sh *sheet, panelW float32) {
 // and the composer, which no other tab has.
 func (a *app) commentList(c *ui.Context, sh *sheet) {
 	a.loadCommentSearchPrompt(sh)
-	if a.isTikTok() {
+	if a.contentTransEnabled() {
+		a.aiCommentTransBar(c, sh)
+	} else if a.isTikTok() {
 		a.ttCommentAutoTranslateBar(c, sh)
 	}
 	if sh.findBar == nil && sh.searchPrompt.Word != "" {
@@ -6399,6 +6440,9 @@ func (a *app) commentList(c *ui.Context, sh *sheet) {
 				sh.auto.load(c, foot, len(sh.items), sh.findBar == nil && sh.focus == nil && !sh.fetching && !sh.verifying && !sh.done && sh.msg == "", func() { a.moreComments(sh) })
 			}
 		}).Grow(1)
+		if a.contentTransEnabled() {
+			a.aiFlushCommentQueue()
+		}
 		if a.isTikTok() {
 			a.ttFlushCommentQueue()
 		}
@@ -6489,8 +6533,9 @@ func (a *app) commentText(c *ui.Context, sh *sheet, cm dy.Comment, size float32,
 		})
 	}
 	a.ttEnsureAutoComment(sh, cm)
+	a.aiEnsureAutoComment(sh, cm, reply)
 	tr := sh.trans[cm.ID]
-	bilingualComment := a.isTikTok() && a.ttAutoTranslate
+	bilingualComment := (a.isTikTok() && !a.contentTransEnabled() && a.ttAutoTranslate) || (a.contentTransEnabled() && a.contentTransBilingual())
 	body := cm
 	if !bilingualComment && tr != nil && tr.show && tr.text != "" {
 		body.Text, body.Links = tr.text, nil
@@ -6505,14 +6550,25 @@ func (a *app) commentText(c *ui.Context, sh *sheet, cm dy.Comment, size float32,
 	}
 	ui.Row(c.Key("meta")).Gap(4).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, tl(meta)).FontSize(cmSmall).TextColor(pal.faint).Grow(1).SingleLine()
-		if a.isTikTok() && ytCommentNeedsTranslation(cm.Text, a.ytCommentTarget()) {
-			label := a.ttCommentTranslateLabel(tr)
+		if a.commentCanTranslate(cm.Text) {
+			label := a.commentTranslateLabel(tr)
 			tb := ui.ButtonBase(c.Key("translate:" + cm.ID)).PaddingX(6).Height(26).Radius(6).Center().FocusRing(false).Label(tl(label))
 			tb.Children(func() {
 				ui.Text(c, tl(label)).FontSize(cmSmall).TextColor(onOff(tb.Hovered(), pal.text, pal.faint))
 			})
 			if tb.Clicked() {
 				a.toggleCommentTranslation(sh, cm)
+			}
+			if tr != nil && tr.show && ttDiffersFromOriginal(cm.Text, tr.text) {
+				cp := ui.ButtonBase(c.Key("translate-copy:" + cm.ID)).Row().Gap(3).PaddingX(5).Height(26).Radius(6).AlignItems(ui.Center).FocusRing(false).Label(tl("复制译文")).Tooltip(tl("复制译文"))
+				col := onOff(cp.Hovered(), pal.text, pal.faint)
+				cp.Children(func() {
+					ui.Icon(c, iconCopy).Size(12, 12).TextColor(col)
+					ui.Text(c, tl("复制译文")).FontSize(cmSmall).TextColor(col)
+				})
+				if cp.Clicked() {
+					a.copyTranslationText(tr.text)
+				}
 			}
 		}
 		if rootID != "" {
@@ -8157,26 +8213,10 @@ func refreshIconButton(c *ui.Context, size float32, color ui.Color, label string
 	return iconButtonWith(c, iconRefresh, size, color, label, spinningRefresh)
 }
 
-// ago is when something was posted, as Douyin says it: minutes, hours or
-// days ago within a week, then the day, with the year if not this one.
+// ago formats when something was posted using locale-aware relative time and
+// date conventions (Vietnamese: Vừa xong, 5 phút trước, Hôm qua, dd/MM/yyyy).
 func ago(t, now time.Time) string {
-	d := now.Sub(t)
-	switch {
-	case t.IsZero() || t.Unix() <= 0:
-		return ""
-	case uiEnglish.Load():
-		return agoEnglish(t, now, d)
-	case d < time.Hour:
-		return fmt.Sprintf("%d分钟前", max(1, int(d.Minutes())))
-	case d < 24*time.Hour:
-		return fmt.Sprintf("%d小时前", int(d.Hours()))
-	case d < 7*24*time.Hour:
-		return fmt.Sprintf("%d天前", int(d.Hours()/24))
-	case t.Year() == now.Year():
-		return fmt.Sprintf("%d月%d日", t.Month(), t.Day())
-	default:
-		return fmt.Sprintf("%d年%d月%d日", t.Year(), t.Month(), t.Day())
-	}
+	return i18n.FormatRelativeTimeFor(uiLang(), t, now)
 }
 
 // playerTime is a player's "at / of", at padded to of's h:mm:ss so the
@@ -8229,6 +8269,9 @@ func clock(d time.Duration) string {
 }
 
 func count(n int) string {
+	if uiVietnamese.Load() {
+		return countVietnamese(int64(n))
+	}
 	if uiEnglish.Load() {
 		return countEnglish(int64(n))
 	}

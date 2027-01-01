@@ -1,12 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"os"
 	"runtime/debug"
 
 	"douyin/internal/app"
+	"douyin/internal/i18n"
 )
 
 func main() {
@@ -32,7 +32,7 @@ func main() {
 
 func formatStartupError(err error, logPath string) string {
 	if logPath == "" {
-		return fmt.Sprintf("MyDouyin 启动失败：\n%v", err)
+		return i18n.Tf("startup.failed", err)
 	}
-	return fmt.Sprintf("MyDouyin 启动失败：\n%v\n\n日志文件：%s", err, logPath)
+	return i18n.Tf("startup.failed_with_log", err, logPath)
 }

@@ -2042,10 +2042,10 @@ func (a *app) rrControls(c *ui.Context, r *rrApp, rp *rrPlayer, at, dur time.Dur
 	winW, _ := a.roomSize(c)
 	fit := a.fitFor(c, rp.pl.vp, w, rrPlayerBarBase, a.drawerPanel(&rp.drawerOpen, sideW(winW)))
 	show := fitBar(w-fit.width(), rrPlayerBarBase, []float32{
-		rrPlayerBarDrawer:     onOff(uiEnglish.Load(), float32(112), 61),
+		rrPlayerBarDrawer:     onOff(uiLatin(), float32(124), 61),
 		rrPlayerBarSkip:       onOff(canSkip, dramaSkipWidth(), 0),
 		rrPlayerBarNav:        onOff(hasMulti, float32(70), 0),
-		rrPlayerBarDanmaku:    onOff(!rp.playingTrailer, onOff(uiEnglish.Load(), float32(84), 36), 0),
+		rrPlayerBarDanmaku:    onOff(!rp.playingTrailer, onOff(uiLatin(), float32(96), 36), 0),
 		rrPlayerBarQuality:    onOff(hasQuality && !rp.playingTrailer, float32(82), 0),
 		rrPlayerBarSplit:      36,
 		rrPlayerBarExt:        36,

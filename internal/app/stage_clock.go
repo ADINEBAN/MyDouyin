@@ -6,6 +6,8 @@ import (
 	_ "time/tzdata"
 
 	"github.com/egoist/mygo/ui"
+
+	"douyin/internal/i18n"
 )
 
 // stageClock is 设置 → 播放与弹幕 → 画面与交互's 播放画面时间显示 (#1077, #1177):
@@ -40,6 +42,7 @@ type stageClockZone struct {
 
 var stageClockZones = []stageClockZone{
 	{stageClockTZDefault, "中国 · 北京 (UTC+8)", "CST", 8 * 3600},
+	{"Asia/Ho_Chi_Minh", "越南 · 胡志明市 (UTC+7)", "ICT", 7 * 3600},
 	{stageClockTZLocal, "跟随系统", "", 0},
 	{"Asia/Tokyo", "日本 · 东京 (UTC+9)", "JST", 9 * 3600},
 	{"Asia/Seoul", "韩国 · 首尔 (UTC+9)", "KST", 9 * 3600},
@@ -144,20 +147,7 @@ func (k stageClock) shows(full bool) bool {
 }
 
 func stageClockFormat(now time.Time, showDate, hideYear, showSeconds bool) string {
-	switch {
-	case showDate && hideYear && showSeconds:
-		return now.Format("01-02 15:04:05")
-	case showDate && hideYear:
-		return now.Format("01-02 15:04")
-	case showDate && showSeconds:
-		return now.Format("2006-01-02 15:04:05")
-	case showDate:
-		return now.Format("2006-01-02 15:04")
-	case showSeconds:
-		return now.Format("15:04:05")
-	default:
-		return now.Format("15:04")
-	}
+	return i18n.FormatStageClockFor(uiLang(), now, showDate, hideYear, showSeconds)
 }
 
 func stageClockNextTick(now time.Time, showSeconds bool) time.Duration {

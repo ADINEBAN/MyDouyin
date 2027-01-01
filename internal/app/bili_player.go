@@ -2441,12 +2441,15 @@ func biliOnlineText(c *ui.Context, bp *biliPlayer, size float32) {
 }
 
 // biliCountWords is a count as B站 words it, "38" or "1.2万+", in the
-// interface's language: English has "12K+".
+// interface's language: English has "12K+", Vietnamese has "12 N+".
 func biliCountWords(s string) string {
 	num, plus := strings.CutSuffix(s, "+")
 	n := bili.ParseCount(num)
-	if !uiEnglish.Load() || n == 0 {
+	if !uiLatin() || n == 0 {
 		return s
+	}
+	if uiVietnamese.Load() {
+		return countVietnamese(n) + onOff(plus, "+", "")
 	}
 	return countEnglish(n) + onOff(plus, "+", "")
 }

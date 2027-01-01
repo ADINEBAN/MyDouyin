@@ -110,7 +110,7 @@ func (a *app) biliPersonalNav(c *ui.Context, b *biliApp, w, availW, nameW float3
 		*open = !*open
 	}
 	ui.PopoverBase(c.Key("bili-personal-pop"), btn, open, func(panel ui.Element) {
-		panel.AttachTo(btn, ui.AnchorTopRight, ui.AnchorBottomRight).Top(6).Width(148).Padding(5).Gap(2).Radius(12).
+		panel.AttachTo(btn, ui.AnchorTopRight, ui.AnchorBottomRight).Top(6).Width(onOff[float32](uiLatin(), 188, 148)).Padding(5).Gap(2).Radius(12).
 			Background(pal.popover).Border(1, pal.popoverBd).Shadow(0, 12, 28, -6, pal.cardShadow).Role(ui.RoleMenu)
 		for _, l := range links {
 			row := ui.ButtonBase(c.Key(l.key)).Row().Role(ui.RoleMenuItem).Height(34).PaddingX(10).Gap(9).Radius(8).

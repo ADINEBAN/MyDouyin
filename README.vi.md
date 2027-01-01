@@ -50,7 +50,7 @@ MyDouyin được xây dựng bằng **Go** và framework giao diện native **[
 
 ## Điểm mới của phiên bản Việt hóa & Đa ngôn ngữ
 
-- **Mặc định Tiếng Việt (`vi-VN`)** ngay khi cài đặt mới, với **7.931 khóa giao diện** bao phủ toàn bộ 10 chế độ, thanh bên, trình phát video, bình luận, tin nhắn, hộp thoại, thông báo, khay hệ thống (system tray), tiêu đề cửa sổ và màn hình lỗi khởi động.
+- **Mặc định Tiếng Việt (`vi-VN`)** ngay khi cài đặt mới, với **7.951 khóa giao diện** bao phủ toàn bộ 10 chế độ, thanh bên, trình phát video, bình luận, tin nhắn, hộp thoại, thông báo, khay hệ thống (system tray), tiêu đề cửa sổ và màn hình lỗi khởi động.
 - **Chuyển đổi ngôn ngữ tức thì không cần khởi động lại**:
   - Mở **Cài đặt → Giao diện & Cửa sổ → Ngôn ngữ ứng dụng** (`Tiếng Việt`, `English`, `简体中文`, `繁體中文`).
   - Giao diện tự động cập nhật ngay lập tức, **không làm mất trạng thái đăng nhập, video đang xem, lịch sử xem hay cookie**.

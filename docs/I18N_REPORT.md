@@ -2,7 +2,7 @@
 
 - **Nhánh Git**: `feature/vietnamese-localization`
 - **Nền tảng mục tiêu ưu tiên**: Windows 11 x64 (`windows/amd64`)
-- **Phiên bản nguồn gốc**: MyDouyin `0.3.47` ([margbug01/MyDouyin](https://github.com/margbug01/MyDouyin))
+- **Phiên bản nguồn gốc**: MyDouyin `0.3.48` ([margbug01/MyDouyin](https://github.com/margbug01/MyDouyin))
 - **Ngôn ngữ hỗ trợ**:
   - **Tiếng Việt (`vi-VN`)** — mặc định khi cài mới
   - **English (`en-US`)**
@@ -15,11 +15,11 @@
 
 | Tệp ngôn ngữ | Đường dẫn | Tổng số khóa | Số khóa đã dịch | Khóa thiếu | Khóa trùng | Placeholder lỗi | Chữ Hán sót |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Tiếng Việt (mặc định) | `internal/i18n/locales/vi-VN.json` | **7.936** | **7.936** (100%) | 0 | 0 | 0 | 0 |
-| English | `internal/i18n/locales/en-US.json` | **7.936** | **7.936** (100%) | 0 | 0 | 0 | — |
-| 简体中文 | `internal/i18n/locales/zh-CN.json` | **7.936** | **7.936** (100%) | 0 | 0 | 0 | — |
+| Tiếng Việt (mặc định) | `internal/i18n/locales/vi-VN.json` | **7.951** | **7.951** (100%) | 0 | 0 | 0 | 0 |
+| English | `internal/i18n/locales/en-US.json` | **7.951** | **7.951** (100%) | 0 | 0 | 0 | — |
+| 简体中文 | `internal/i18n/locales/zh-CN.json` | **7.951** | **7.951** (100%) | 0 | 0 | 0 | — |
 
-- Nguồn gốc 7.936 khóa:
+- Nguồn gốc 7.951 khóa:
   - Toàn bộ khóa UI runtime từ `enText` trên cả 10 chế độ + kho plugin + khay hệ thống + thanh bên + trình phát + cài đặt (bao gồm **Cài đặt → Dịch thuật AI**) + phím tắt + sao lưu + CLI + hộp thoại lỗi.
   - 47 chuỗi lỗi/bộ lọc hiển thị tới người dùng từ các gói con (`internal/dy`, `internal/aisub`, `internal/netproxy`).
   - Khóa ngữ nghĩa cốt lõi (`nav.*`, `search.*`, `video.*`, `user.*`, `auth.*`, `common.*`, `startup.*`, `settings.*`, `translate.*`, `ai.*`, `time.*`, `count.*`).
@@ -43,9 +43,9 @@
 | `internal/i18n/translator.go` | Bộ dịch nguồn `TranslateSource` hỗ trợ khớp O(1), biên dịch template `%s`/`%d`/`%[1]s`, ghép mảnh, cache LRU có giới hạn |
 | `internal/i18n/format.go` | Định dạng theo khu vực: số (`10 N`, `100 N`, `1 Tr`, `100 Tr`, `1,2 Tỷ`), ngày (`dd/MM/yyyy`), giờ (`HH:mm`), thời gian tương đối tiếng Việt |
 | `internal/i18n/i18n_test.go` | Bộ unit test cho `internal/i18n` (đồng bộ khóa, trùng khóa, placeholder, UTF-8, thread-safety, định dạng vùng) |
-| `internal/i18n/locales/vi-VN.json` | 7.936 bản dịch Tiếng Việt (UTF-8) |
-| `internal/i18n/locales/en-US.json` | 7.936 bản dịch English (UTF-8) |
-| `internal/i18n/locales/zh-CN.json` | 7.936 bản gốc 简体中文 (UTF-8) |
+| `internal/i18n/locales/vi-VN.json` | 7.951 bản dịch Tiếng Việt (UTF-8) |
+| `internal/i18n/locales/en-US.json` | 7.951 bản dịch English (UTF-8) |
+| `internal/i18n/locales/zh-CN.json` | 7.951 bản gốc 简体中文 (UTF-8) |
 | `internal/translate/openai.go` | OpenAI Responses API (`POST /v1/responses`), Structured Outputs JSON Schema, prompt Trung-Việt chuẩn hóa, retry/backoff, che bí mật |
 | `internal/translate/models.go` | Danh sách model đang hoạt động (`gpt-5.4-nano` mặc định, `gpt-5.4-mini`, `gpt-5.4`), tự động chuyển đổi model ngừng hỗ trợ và bảng giá ước tính USD |
 | `internal/translate/keystore_windows.go` | Lưu/đọc/xóa OpenAI API Key an toàn trong Windows Credential Manager (`advapi32.dll`) |
@@ -100,7 +100,7 @@ Toàn bộ lệnh dưới đây đã được thực thi trực tiếp trên Win
 
 | Hạng mục kiểm thử | Lệnh thực thi | Kết quả |
 | --- | --- | --- |
-| Kiểm toán i18n (JSON, khóa trùng, đồng bộ 3 ngôn ngữ, placeholder, chữ Hán sót, quét AST) | `go run ./scripts/check-i18n.go` | **PASS** — `7936 keys 100% synced`, 0 lỗi |
+| Kiểm toán i18n (JSON, khóa trùng, đồng bộ 3 ngôn ngữ, placeholder, chữ Hán sót, quét AST) | `go run ./scripts/check-i18n.go` | **PASS** — `7951 keys 100% synced`, 0 lỗi |
 | Unit test `internal/i18n` + phát hiện race (`-race`) | `go test -race -count=1 ./internal/i18n` | **PASS** (2.31s) — 7/7 test đạt, 0 data race |
 | Unit test `internal/translate` + phát hiện race (`-race`) (gồm Windows Credential Manager thực tế) | `go test -race -count=1 ./internal/translate` | **PASS** (2.17s) — 8/8 test đạt, 0 data race |
 | Kiểm tra tĩnh toàn repo cho Windows x64 | `GOOS=windows GOARCH=amd64 go vet . ./internal/...` | **PASS** — 0 cảnh báo/lỗi |
@@ -123,8 +123,8 @@ Toàn bộ lệnh dưới đây đã được thực thi trực tiếp trên Win
 ## 5. Kết quả Build Windows 11 x64
 
 - **Công cụ build chính thức**: `go tool mygo build -platform windows/amd64 -skip-installer` (`MyGo v0.11.1`, Go `1.27.5`)
-- **Trạng thái**: **THÀNH CÔNG** (thời gian biên dịch 23,1 giây, 0 lỗi)
+- **Trạng thái**: **THÀNH CÔNG** (`MyDouyin 0.3.48`, thời gian biên dịch 40,0 giây, 0 lỗi)
 - **Đường dẫn tệp thực thi**: `dist/MyDouyin-VI.exe`
-- **Kích thước**: `69.474.304` byte (~66,3 MB), đơn tệp độc lập (không cần DLL ngoài hay thư mục `locales/` rời)
-- **SHA-256**: `F4A8B90FB86E3116E4D62FA488C875A3364A5D5A195C316CB79D0C274B0A1780`
-- **Tài nguyên nhúng**: biểu tượng ứng dụng MyDouyin, manifest DPI Per-Monitor v2, Windows GUI subsystem, toàn bộ 3 tệp ngôn ngữ `vi-VN.json`, `en-US.json`, `zh-CN.json` (7.936 khóa) và bảng chuyển phồn thể `internal/hant`. Không nhúng bất kỳ OpenAI API Key nào trong tệp thực thi.
+- **Kích thước**: `69.572.096` byte (~66,3 MB), đơn tệp độc lập (không cần DLL ngoài hay thư mục `locales/` rời)
+- **SHA-256**: `62ED481D24BA9A407D280AA88256BCEA59D4F9130209949198E874DA036A1E7D`
+- **Tài nguyên nhúng**: biểu tượng ứng dụng MyDouyin, manifest DPI Per-Monitor v2, Windows GUI subsystem, toàn bộ 3 tệp ngôn ngữ `vi-VN.json`, `en-US.json`, `zh-CN.json` (7.951 khóa) và bảng chuyển phồn thể `internal/hant`. Không nhúng bất kỳ OpenAI API Key nào trong tệp thực thi.

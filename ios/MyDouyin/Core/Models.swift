@@ -114,6 +114,9 @@ struct MediaCard: Hashable, Sendable {
     /// What a followed 红果 drama or 出品方 has new since the user last opened it: "有新季", "更新至45集" (#1578), "上新2部" (#1707).
     var updateText: String { extra["update"]?.stringValue ?? "" }
 
+    /// The music of a 抖音 post, "" where it is not known (#1886).
+    var musicId: String { source == .douyin ? extra["musicId"]?.stringValue ?? "" : "" }
+
     /// A work of the same IP, as 红果 lists them (#1626).
     var isSameIP: Bool { extra["adaptationKind"]?.stringValue == "same_ip" }
 
@@ -1004,6 +1007,8 @@ struct AppSettings: Hashable, Sendable {
     var hidesShortCaption: Bool = false
     /// 红果隐藏进度条: no progress bar over a drama but while it is paused (#1711). Kept by the app, not the core.
     var hidesHongguoProgress: Bool = false
+    /// 暂停时显示居中播放图标: off, a paused short video or drama is the picture alone (#1960). Kept by the app, not the core.
+    var showsPauseIcon: Bool = true
     /// B 站's home leaves out the banner, whose videos join the grid, and 继续观看; no platform's 热搜 shows in search
     /// (#1956). Kept by the app, not the core.
     var hidesBiliBanner: Bool = false

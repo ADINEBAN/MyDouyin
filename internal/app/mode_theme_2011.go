@@ -102,7 +102,11 @@ func (a *app) modeLookRows(s *settingsUI) {
 		for _, m := range builtinModes {
 			name := modeAboutOf(m).short
 			s.row(name, "", func() {
-				ui.Row(c.Key("mode-look-" + m.String())).Gap(12).AlignItems(ui.Center).Shrink(0).Children(func() {
+				r := ui.Row(c.Key("mode-look-" + m.String())).Gap(12).AlignItems(ui.Center).Shrink(0)
+				if uiLatin() {
+					r.Wrap()
+				}
+				r.Children(func() {
 					a.modeAccentSwatches(c, m, name)
 					s.seg("modeTheme-"+m.String(), name+"主题选择", pluginThemeLabel(a.ownTheme(m)), []string{"跟随全局", "浅色", "深色"}, func(v string) {
 						a.setModeTheme(m, pluginThemeFromLabel(v))

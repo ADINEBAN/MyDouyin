@@ -2233,7 +2233,8 @@ func (a *app) settingsDialog(c *ui.Context) {
 		a.reconfigureHG()
 	}
 	a.hgSignerURLFocused, a.hgSignerTokenFocused = urlFocused, tokFocused
-	panelW, panelH, topPad := dialogSafeSize(c, 820, 600, 32, 48)
+	wantW := onOff[float32](uiLatin(), 940, 820)
+	panelW, panelH, topPad := dialogSafeSize(c, wantW, 620, 32, 48)
 	navW := min(float32(204), max(float32(136), panelW*0.30))
 	searching := strings.TrimSpace(a.settingsQuery) != ""
 	ui.DialogBase(c.Key("settings"), &a.settingsOpen, func(back, panel ui.Element) {
@@ -2402,7 +2403,11 @@ func (a *app) settingsDialog(c *ui.Context) {
 					ui.Box(c).Height(1).Background(pal.hairline)
 					if !searching && a.settingsPage == settingsModes {
 						// Strict single-row 6-group capsule bar (zero secondary sub-tabs below).
-						ui.Row(c.Key("settings-mode-groups")).Padding(10, 20, 10, 20).Gap(6).AlignItems(ui.Center).Children(func() {
+						grpRow := ui.Row(c.Key("settings-mode-groups")).Padding(10, onOff[float32](uiLatin(), 16, 20), 10, onOff[float32](uiLatin(), 16, 20)).Gap(onOff[float32](uiLatin(), 5, 6)).AlignItems(ui.Center)
+						if uiLatin() {
+							grpRow.Wrap()
+						}
+						grpRow.Children(func() {
 							for i := range modeGroupCount {
 								def := modeGroupDefs[i]
 								gModes := a.groupModes(def.id)
@@ -2412,8 +2417,11 @@ func (a *app) settingsDialog(c *ui.Context) {
 								on := def.id == a.settingsModeGroup
 								label := settingsModeGroupLabels[def.id]
 								b := ui.ButtonBase(c.Key("settings-mode-grp-" + def.id.String())).Role(ui.RoleTab).AccessSelected(on).
-									Label(tl(label)).Row().Grow(1).Shrink(1).MinWidth(0).Height(34).PaddingX(6).Gap(4).Radius(9).
+									Label(tl(label)).Tooltip(tl(label)).Row().Height(34).PaddingX(onOff[float32](uiLatin(), 9, 6)).Gap(4).Radius(9).
 									AlignItems(ui.Center).Justify(ui.Center).FocusRing(false)
+								if !uiLatin() {
+									b.Grow(1).Shrink(1).MinWidth(0)
+								}
 								switch {
 								case on:
 									b.Background(pal.accent.Alpha(0.14)).Border(1, pal.accent.Alpha(0.45))
@@ -2521,8 +2529,16 @@ func (s *settingsUI) renderRow(label, note string, control func()) {
 		ui.Box(s.c).Height(1).Margin(0, 16, 0, 16).Background(pal.hairline)
 	}
 	s.rows++
-	ui.Row(s.c).Gap(16).AlignItems(ui.Center).MinHeight(52).Padding(11, 16, 11, 16).Children(func() {
-		ui.Column(s.c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+	row := ui.Row(s.c).GapX(16).GapY(8).AlignItems(ui.Center).MinHeight(52).Padding(11, 16, 11, 16)
+	if uiLatin() {
+		row.Wrap()
+	}
+	row.Children(func() {
+		col := ui.Column(s.c).Gap(3).Grow(1).Shrink(1).MinWidth(0)
+		if uiLatin() {
+			col.MinWidth(180)
+		}
+		col.Children(func() {
 			ui.Text(s.c, tl(label)).FontSize(13.5).FontWeight(500).TextColor(pal.text)
 			if note != "" {
 				ui.Text(s.c, tl(note)).FontSize(12).TextColor(pal.muted)
@@ -2696,9 +2712,13 @@ func segmented(c *ui.Context, key, label, cur string, opts []string, onPick func
 // segmentedNamed is segmented whose names[opt], where given, names opt's
 // button in place of opt.
 func segmentedNamed(c *ui.Context, key, label, cur string, opts []string, names map[string]string, onPick func(string)) {
-	ui.Row(c.Key(key)).Padding(3).Gap(2).Radius(9).AlignItems(ui.Center).
+	row := ui.Row(c.Key(key)).Padding(3).Gap(2).Radius(9).AlignItems(ui.Center).
 		Background(onOff(pal.dark, ui.RGBA(0, 0, 0, 0.28), ui.RGBA(17, 20, 30, 0.06))).
-		Border(1, pal.hairline).Label(tl(label)).Children(func() {
+		Border(1, pal.hairline).Label(tl(label))
+	if uiLatin() {
+		row.Wrap()
+	}
+	row.Children(func() {
 		for _, opt := range opts {
 			on := opt == cur
 			b := ui.ButtonBase(c.Key(key + ":" + opt)).Height(26).PaddingX(10).Radius(6).Center().FocusRing(false).

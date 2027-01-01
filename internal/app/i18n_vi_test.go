@@ -753,3 +753,74 @@ func TestAITranslateOpenAIEndToEndBatchCancelAndAllTypes(t *testing.T) {
 		t.Fatalf("offline Vietnamese UI failed to render without API key: %q", offTT.Texts())
 	}
 }
+
+// TestVietnameseSettingsZeroSquishedText scrolls through every Settings page
+// and mode group in Vietnamese and verifies that no label or description column
+// gets squeezed into a narrow vertical 1-character-per-line column by a wide
+// segmented control (such as "Nhấp đúp vào video").
+func TestVietnameseSettingsZeroSquishedText(t *testing.T) {
+	setUILang(langVietnamese)
+	defer setUILang("")
+
+	a := withRoots(&app{
+		pages:           []*page{stub("推荐", 1)},
+		settingsOpen:    true,
+		settingsWasOpen: true,
+		settingsPage:    settingsModes,
+	})
+	tt := newTesterSized(a, 1280, 820)
+	tt.Frame()
+
+	checkVisible := func(where string) {
+		t.Helper()
+		for _, n := range tt.AccessAll() {
+			if n.Name == "" || n.Bounds.W <= 0 || n.Bounds.H <= 0 {
+				continue
+			}
+			// A text node > 8 runes squeezed narrower than 60px and taller than 80px
+			// indicates vertical 1-char-per-line wrapping caused by flexbox squeezing.
+			if len([]rune(n.Name)) >= 8 && n.Bounds.W < 60 && n.Bounds.H > 80 {
+				t.Errorf("%s: squished vertical text %q (bounds=%.1fx%.1f at %.1f,%.1f)",
+					where, n.Name, n.Bounds.W, n.Bounds.H, n.Bounds.X, n.Bounds.Y)
+			}
+		}
+	}
+
+	for _, name := range settingsPageNames {
+		if err := tt.Click(tl(name)); err != nil {
+			t.Fatalf("click settings page %s: %v", tl(name), err)
+		}
+		tt.Frame()
+		body, _ := tt.Find(tl(name))
+		for step := range 10 {
+			checkVisible(tl(name))
+			tt.Scroll(body.X+350, body.Y+220, 0, 260)
+			tt.Frame()
+			_ = step
+		}
+	}
+
+	// Specifically check Douyin's "Nhấp đúp vào video" row!
+	if err := tt.Click(tl("各模式专属")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	body, _ := tt.Find(tl("各模式专属"))
+	foundDoubleClick := false
+	for range 12 {
+		tt.Frame()
+		checkVisible("Douyin settings")
+		for _, n := range tt.AccessAll() {
+			if n.Name == tl("双击视频画面") && n.Bounds.W > 0 {
+				foundDoubleClick = true
+				if n.Bounds.W < 120 {
+					t.Fatalf("Nhấp đúp vào video label still too narrow: %.1fx%.1f", n.Bounds.W, n.Bounds.H)
+				}
+			}
+		}
+		tt.Scroll(body.X+350, body.Y+220, 0, 240)
+	}
+	if !foundDoubleClick {
+		t.Fatal("did not encounter Nhấp đúp vào video row while scrolling Douyin settings")
+	}
+}

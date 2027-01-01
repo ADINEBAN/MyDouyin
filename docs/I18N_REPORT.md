@@ -123,8 +123,8 @@ Toàn bộ lệnh dưới đây đã được thực thi trực tiếp trên Win
 ## 5. Kết quả Build Windows 11 x64
 
 - **Công cụ build chính thức**: `go tool mygo build -platform windows/amd64 -skip-installer` (`MyGo v0.11.1`, Go `1.27.5`)
-- **Trạng thái**: **THÀNH CÔNG** (`MyDouyin 0.3.48`, thời gian biên dịch 40,0 giây, 0 lỗi)
+- **Trạng thái**: **THÀNH CÔNG** (`MyDouyin 0.3.48`, thời gian biên dịch 30,4 giây, 0 lỗi)
 - **Đường dẫn tệp thực thi**: `dist/MyDouyin-VI.exe`
-- **Kích thước**: `69.572.096` byte (~66,3 MB), đơn tệp độc lập (không cần DLL ngoài hay thư mục `locales/` rời)
-- **SHA-256**: `62ED481D24BA9A407D280AA88256BCEA59D4F9130209949198E874DA036A1E7D`
+- **Kích thước**: `69.574.144` byte (~66,4 MB), đơn tệp độc lập (không cần DLL ngoài hay thư mục `locales/` rời)
+- **SHA-256**: `AA24F2E6387A39FE5F85005A5971A41BF31931630AEB74517EF4394F6D59125D`
 - **Tài nguyên nhúng**: biểu tượng ứng dụng MyDouyin, manifest DPI Per-Monitor v2, Windows GUI subsystem, toàn bộ 3 tệp ngôn ngữ `vi-VN.json`, `en-US.json`, `zh-CN.json` (7.951 khóa) và bảng chuyển phồn thể `internal/hant`. Không nhúng bất kỳ OpenAI API Key nào trong tệp thực thi.
